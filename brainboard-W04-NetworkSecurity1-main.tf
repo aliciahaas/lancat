@@ -6,23 +6,23 @@ resource "aws_vpc" "lancat-vpc-1" {
 }
 
 resource "aws_subnet" "sn-public-1" {
-  vpc_id = aws_vpc.vpc.id
-  tags   = {Name: "sn-public-1"}
+  vpc_id = aws_vpc.lancat-vpc-1.id
+  tags   = {Name = "sn-public-1"}
 }
 
 resource "aws_subnet" "sn-private-1" {
-  vpc_id = aws_vpc.vpc.id
-  tags   = {Name: "sn-private-1"}
+  vpc_id = aws_vpc.lancat-vpc-1.id
+  tags   = {Name = "sn-private-1"}
 }
 
 resource "aws_instance" "websrv-manage-page" {
-  tags          = {Name: "wbsrv-manage-page"}
+  tags          = {Name = "websrv-manage-page"}
   subnet_id     = aws_subnet.sn-public-1.id
   instance_type = "t2.micro"
 }
 
 resource "aws_instance" "websrv-view-page" {
-  tags          = {Name: "websrv-view-page"}
+  tags          = {Name = "websrv-view-page"}
   subnet_id     = aws_subnet.sn-public-1.id
   instance_type = "t2.micro"
 }
@@ -77,12 +77,12 @@ resource "aws_route_table" "public-sn-route-table" {
 }
 
 resource "aws_route_table" "private-sn-route-table" {
-  vpc_id = aws_vpc.vpc-nwl-346.id
+  vpc_id = aws_vpc.lancat-vpc-1.id
   tags   = { Name = "rt-private-nwl-346" }
 
   route {
-    gateway_id = aws_internet_gateway.igw-lancat.id
-    cidr_block = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.ngw-public-nwl-346.id
+    cidr_block     = "0.0.0.0/0"
   }
 }
 
