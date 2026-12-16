@@ -19,12 +19,16 @@ resource "aws_instance" "websrv-manage-page" {
   tags          = {Name = "websrv-manage-page"}
   subnet_id     = aws_subnet.sn-public-1.id
   instance_type = "t2.micro"
+  ami           = data.aws_ami.al2023.id
+  key_name                    = data.aws_key_pair.vockey.key_name
 }
 
 resource "aws_instance" "websrv-view-page" {
   tags          = {Name = "websrv-view-page"}
   subnet_id     = aws_subnet.sn-public-1.id
   instance_type = "t2.micro"
+  ami           = data.aws_ami.al2023.id
+  key_name                    = data.aws_key_pair.vockey.key_name
 }
 
 resource "aws_network_acl" "nacl_public_subnet" {
@@ -65,6 +69,15 @@ resource "aws_network_acl" "nacl_public_subnet" {
     cidr_block = "0.0.0.0/0"
     action     = "allow"
   }
+
+    ingress {
+    to_port    = 22
+    rule_no    = 94
+    protocol   = "tcp"
+    from_port  = 22
+    cidr_block = "0.0.0.0/0"
+    action     = "allow"
+  }
 }
 
 resource "aws_route_table" "public-sn-route-table" {
@@ -81,14 +94,12 @@ resource "aws_route_table" "private-sn-route-table" {
   tags   = { Name = "rt-private-nwl-346" }
 
   route {
-    nat_gateway_id = aws_nat_gateway.ngw-public-nwl-346.id
+    nat_gateway_id = aws_nat_gateway.nat-gateway-public-1.id
     cidr_block     = "0.0.0.0/0"
   }
 }
-
-//TODO: Change Name
-resource "aws_nat_gateway" "ngw-public-nwl-346" {
-  tags              = { Name = "ngw-public-nwl-346" }
+resource "aws_nat_gateway" "nat-gateway-public-1" {
+  tags              = { Name = "nat-gateway-public-1" }
   subnet_id         = aws_subnet.sn-public-1.id
   connectivity_type = "public"
 }
@@ -98,4 +109,31 @@ resource "aws_internet_gateway" "igw-lancat" {
   tags = {
     Name = "igw-lancat"
   }
+}
+
+resource "aws_s3_bucket" "s3-bucket-1" {
+  bucket = "s3-bucket-1"
+  tags = {
+    Name       = "s3-bucket-1"
+  }
+}
+
+data "aws_ami" "al2023" {
+  most_recent = true
+
+  owners = [
+    "amazon",
+  ]
+
+  filter {
+    name = "name"
+
+    values = [
+      "al2023-ami-*-x86_64",
+    ]
+  }
+}
+
+data "aws_key_pair" "vockey" {
+  key_name = "vockey"
 }
