@@ -6,8 +6,9 @@ resource "aws_vpc" "lancat-vpc-1" {
 }
 
 resource "aws_subnet" "sn-public-1" {
-  vpc_id = aws_vpc.lancat-vpc-1.id
-  tags   = {Name = "sn-public-1"}
+  vpc_id                  = aws_vpc.lancat-vpc-1.id
+  map_public_ip_on_launch = true
+  tags                    = {Name = "sn-public-1"}
 }
 
 resource "aws_subnet" "sn-private-1" {
@@ -15,20 +16,57 @@ resource "aws_subnet" "sn-private-1" {
   tags   = {Name = "sn-private-1"}
 }
 
+resource "aws_security_group" "sg-websrv" {
+  name   = "sg-websrv"
+  vpc_id = aws_vpc.lancat-vpc-1.id
+
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = { Name = "sg-websrv" }
+}
+
 resource "aws_instance" "websrv-manage-page" {
-  tags          = {Name = "websrv-manage-page"}
-  subnet_id     = aws_subnet.sn-public-1.id
-  instance_type = "t2.micro"
-  ami           = data.aws_ami.al2023.id
-  key_name                    = data.aws_key_pair.vockey.key_name
+  tags                   = {Name = "websrv-manage-page"}
+  subnet_id              = aws_subnet.sn-public-1.id
+  instance_type          = "t2.micro"
+  ami                    = data.aws_ami.al2023.id
+  key_name               = data.aws_key_pair.vockey.key_name
+  vpc_security_group_ids = [aws_security_group.sg-websrv.id]
 }
 
 resource "aws_instance" "websrv-view-page" {
-  tags          = {Name = "websrv-view-page"}
-  subnet_id     = aws_subnet.sn-public-1.id
-  instance_type = "t2.micro"
-  ami           = data.aws_ami.al2023.id
-  key_name                    = data.aws_key_pair.vockey.key_name
+  tags                   = {Name = "websrv-view-page"}
+  subnet_id              = aws_subnet.sn-public-1.id
+  instance_type          = "t2.micro"
+  ami                    = data.aws_ami.al2023.id
+  key_name               = data.aws_key_pair.vockey.key_name
+  vpc_security_group_ids = [aws_security_group.sg-websrv.id]
 }
 
 resource "aws_network_acl" "nacl_public_subnet" {
@@ -129,7 +167,7 @@ data "aws_ami" "al2023" {
     name = "name"
 
     values = [
-      "al2023-ami-*-x86_64",
+      "al2023-ami-2023*-x86_64",
     ]
   }
 }
